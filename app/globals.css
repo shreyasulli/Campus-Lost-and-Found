@@ -1,0 +1,8 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+body { @apply bg-paper text-ink antialiased; }
+@layer components {
+  .field { @apply w-full rounded-lg border-2 border-ink/20 bg-white px-3 py-2.5 text-base focus:border-ink focus:outline-none; }
+  .btn { @apply inline-flex items-center justify-center rounded-lg bg-ink px-5 py-3 font-semibold text-paper hover:bg-ink/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50; }
+  .btn-alt { @apply bg-tag text-ink hover:bg-tag/80; }
+  .label { @apply mb-1 block font-semibold; }
+}
