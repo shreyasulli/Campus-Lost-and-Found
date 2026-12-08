@@ -1,25 +1,11 @@
-# Campus Lost & Found Portal
-Next.js + TypeScript + Tailwind + Supabase (database, login, photo storage).
+# Campus Lost & Found — setup
+0. IMPORTANT: Supabase > Authentication > Providers > Email > turn OFF "Confirm email". Sign-up uses first name + last name + password (no real email needed). Password reset is done by staff in Supabase > Authentication > Users.
 
-## Setup (about 15 minutes)
 1. Create a free project at supabase.com.
-2. Supabase > SQL Editor > paste `supabase/schema.sql` > Run. (Includes 3 sample reports.)
-   If you already ran an older version, run only the last block ("Password recovery...").
-3. Copy `.env.example` to `.env.local` and fill in the Project URL, anon key and service_role key (Project Settings > API).
-4. `npm install` then `npm run dev`, open http://localhost:3000
-
-## How login works
-Students sign up with first name, last name, password and a 6-digit recovery PIN. No email, no verification.
-Forgot password: first name + last name + PIN + new password. After 5 wrong PINs the account locks and staff must reset it
-(Supabase > Authentication > Users > pick user > Send/Update password).
-Two students with the same name: the second adds a middle initial to their last name.
-
-## Make someone staff
-Register on the site, then in the SQL Editor:
-`update profiles set role = 'staff' where full_name = 'First Last';`
-
-## Try the full flow
-Register > report lost item > log out > report found item > open it > send claim > log in as staff > /admin > approve > Mark as returned.
-
-## Deploy
-Push to GitHub, import in Vercel, add the three environment variables.
+2. Supabase > SQL Editor: paste and run `supabase/migrations/001_schema.sql` (creates tables, security rules, photo bucket). Optional: run `002_demo_data.sql` after your first sign-up.
+3. Supabase > Project Settings > API: copy the URL and anon key into a file named `.env.local` (copy `.env.example`).
+4. Install Node.js, open this folder in a terminal, run `npm install` then `npm run dev`, visit http://localhost:3000.
+5. First admin: sign up on the site, then in SQL Editor run: `update profiles set role='admin' where id=(select id from auth.users where email='YOU@example.com');`
+   (Only the SQL Editor can do this; the website cannot, by design.)
+6. Deploy: push to GitHub, import in Vercel, add the same two environment variables.
+7. Backup: Supabase > Database > Backups, or Table Editor > Export as CSV.

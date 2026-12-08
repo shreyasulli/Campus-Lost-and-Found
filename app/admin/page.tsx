@@ -1,46 +1,30 @@
-"use client";
-import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { supabase, type Item } from "@/lib/supabase";
-type Claim = { id: string; details: string; status: string; created_at: string; items: Item };
-export default function Admin() {
-  const [staff, setStaff] = useState<boolean | null>(null);
-  const [claims, setClaims] = useState<Claim[]>([]);
-  const load = useCallback(async () => {
-    const { data } = await supabase.from("claims").select("*, items(*)").order("created_at", { ascending: false });
-    setClaims((data as unknown as Claim[]) ?? []);
-  }, []);
-  useEffect(() => {
-    (async () => {
-      const { data: s } = await supabase.auth.getSession();
-      if (!s.session) return setStaff(false);
-      const { data } = await supabase.from("profiles").select("role").eq("id", s.session.user.id).single();
-      const ok = data?.role === "staff"; setStaff(ok); if (ok) load();
-    })();
-  }, [load]);
-  async function decide(c: Claim, status: "approved" | "rejected") {
-    await supabase.from("claims").update({ status }).eq("id", c.id);
-    if (status === "approved") await supabase.from("items").update({ status: "claimed" }).eq("id", c.items.id);
-    load();
-  }
-  async function returned(c: Claim) { await supabase.from("items").update({ status: "returned" }).eq("id", c.items.id); load(); }
-  if (staff === null) return <p>Loading…</p>;
-  if (!staff) return <p>This page is for campus staff. <Link href="/login" className="font-bold underline">Log in</Link> with a staff account.</p>;
-  return (
-    <div className="space-y-4">
-      <h1 className="text-3xl font-extrabold">Ownership claims</h1>
-      {claims.length === 0 && <p>No claims yet.</p>}
-      {claims.map((c) => (
-        <article key={c.id} className="rounded-xl border-2 border-ink bg-white p-4">
-          <p className="font-bold"><Link href={`/items/${c.items.id}`} className="underline">{c.items.title}</Link> · claim <span className="capitalize">{c.status}</span> · item <span className="capitalize">{c.items.status}</span></p>
-          <p className="mt-2"><b>Owner&apos;s private details:</b> {c.details}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {c.status === "pending" && <><button className="btn" onClick={() => decide(c, "approved")}>Approve claim</button>
-              <button className="btn btn-alt" onClick={() => decide(c, "rejected")}>Reject claim</button></>}
-            {c.status === "approved" && c.items.status === "claimed" && <button className="btn" onClick={() => returned(c)}>Mark as returned</button>}
-          </div>
-        </article>
-      ))}
-    </div>
-  );
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/session";
+import { reviewClaim, setStatus } from "../actions";
+import { STATUS } from "@/lib/util";
+import DeleteItemButton from "@/components/DeleteItemButton";
+export default async function Admin({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
+  const { ok } = await searchParams; const { sb, staff } = await getSession(); if (!staff) redirect("/");
+  const [{ data: claims }, { data: items }] = await Promise.all([
+    sb.from("claims").select("*, items(id,title)").in("status", ["pending", "more_info"]).order("created_at"),
+    sb.from("items").select("id,title,report_type,status,kept_at,private_details").order("created_at", { ascending: false }).limit(50)]);
+  return (<main className="mx-auto max-w-4xl p-4">
+    {ok && <p role="status" className="mb-3 border border-green-700 bg-green-50 p-2">{ok}</p>}
+    <h1 className="text-2xl font-semibold">Staff dashboard</h1>
+    <h2 className="mt-5 font-semibold">Claims to review ({claims?.length ?? 0})</h2>
+    {!claims?.length && <p className="text-slate-600">No claims waiting.</p>}
+    {claims?.map((c: any) => <div key={c.id} className="mt-2 border bg-white p-3">
+      <Link href={`/items/${c.items?.id}`} className="font-medium underline">{c.items?.title}</Link>
+      <dl className="mt-2 text-sm"><dt className="font-medium">Marks</dt><dd>{c.answers.marks}</dd><dt className="font-medium">Contents</dt><dd>{c.answers.contents}</dd>{c.answers.extra && <><dt className="font-medium">Other</dt><dd>{c.answers.extra}</dd></>}</dl>
+      <form className="mt-2"><input name="message" placeholder="Message to the student (collection instructions or question)" aria-label="Message" className="field" />
+        <div className="mt-2 flex flex-wrap gap-2">{[["approved", "Approve"], ["rejected", "Reject"], ["more_info", "Ask for more info"]].map(([d, l]) =>
+          <button key={d} formAction={reviewClaim.bind(null, c.id, d)} className={d === "approved" ? "btn" : "btn2"}>{l}</button>)}</div></form></div>)}
+    <h2 className="mt-8 font-semibold">All reports</h2>
+    <ul className="mt-1 divide-y border bg-white">{items?.map(i => <li key={i.id} className="p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2"><span><b className="text-xs uppercase">{i.report_type}</b> <Link href={`/items/${i.id}`} className="underline">{i.title}</Link></span>
+        <form action={setStatus.bind(null, i.id)} className="flex gap-1"><select name="status" defaultValue={i.status} aria-label="Status" className="border p-1 text-sm">{Object.entries(STATUS).map(([k, [n]]) => <option key={k} value={k}>{n}</option>)}</select><button className="btn2 !px-2 !py-1 text-sm">Update</button></form>
+        <DeleteItemButton id={i.id} /></div>
+      {(i.kept_at || i.private_details) && <p className="mt-1 text-xs text-slate-600">{i.kept_at && `Kept at: ${i.kept_at}. `}{i.private_details && `Private details: ${i.private_details}`}</p>}</li>)}</ul>
+  </main>);
 }
