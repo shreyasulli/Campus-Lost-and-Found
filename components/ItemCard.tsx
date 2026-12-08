@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { Item } from "@/lib/supabase";
+import { label, styleOf } from "@/lib/status";
 export default function ItemCard({ item, note }: { item: Item; note?: string }) {
   const lost = item.type === "lost";
   return (
     <Link href={`/items/${item.id}`} className="relative block rounded-xl border-2 border-ink bg-white p-4 pl-12 hover:-translate-y-0.5 hover:shadow-[4px_4px_0_#1B2A41]">
       <span className="absolute left-4 top-4 h-4 w-4 rounded-full border-2 border-ink bg-paper" aria-hidden />
       <span className={`inline-block rounded px-2 py-0.5 text-sm font-bold text-white ${lost ? "bg-lost" : "bg-found"}`}>{lost ? "Lost" : "Found"}</span>
-      {item.status !== "open" && <span className="ml-2 rounded bg-tag px-2 py-0.5 text-sm font-bold capitalize">{item.status}</span>}
+      {item.status !== "submitted" && <span className={`ml-2 inline-block rounded px-2 py-0.5 text-sm font-bold ${styleOf(item.status)}`}>{label(item.status)}</span>}
       {note && <span className="ml-2 text-sm font-bold">{note}</span>}
       <h3 className="mt-2 text-lg font-bold">{item.title}</h3>
       <p className="text-ink/70">{item.category} · {item.location} · {item.event_date}</p>

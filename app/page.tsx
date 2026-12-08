@@ -1,19 +1,42 @@
+"use client";
 import Link from "next/link";
-import { supabaseServer } from "@/lib/supabase/server";
-import ItemImage from "@/components/ItemImage";
-import { photoUrl } from "@/lib/util";
-export default async function Home() {
-  const sb = await supabaseServer();
-  const { data: items } = await sb.from("public_items").select("*").order("created_at", { ascending: false }).limit(6);
-  return (<main className="mx-auto max-w-4xl p-4">
-    <h1 className="mt-6 text-3xl font-bold">Lost something on campus?</h1>
-    <p className="mt-2 text-slate-700">Report it, search for it, and get it back safely.</p>
-    <div className="mt-5 flex flex-wrap gap-3"><Link href="/report/lost" className="btn">Report a Lost Item</Link><Link href="/report/found" className="btn2">Report a Found Item</Link></div>
-    <form action="/browse" className="mt-5 flex gap-2"><input name="q" aria-label="Search items" placeholder="Search by item name or keyword" className="field" /><button className="btn2">Search</button></form>
-    <h2 className="mb-3 mt-8 text-xl font-semibold">Recently reported</h2>
-    {!items?.length && <p className="text-slate-600">No reports yet.</p>}
-    <ul className="grid gap-3 sm:grid-cols-3">{items?.map(i => <li key={i.id} className="border bg-white"><ItemImage url={photoUrl(i.image_path)} alt={i.title} />
-      <div className="p-3"><b className="text-xs uppercase">{i.report_type}</b><h3 className="font-medium">{i.title}</h3><Link className="text-accent underline" href={`/items/${i.id}`}>View Details</Link></div></li>)}</ul>
-    <p className="mt-6"><Link href="/how-to-use" className="underline">How does it work?</Link> · <Link href="/browse" className="underline">Browse all items</Link></p>
-  </main>);
+import { useEffect, useState } from "react";
+import { supabase, CATEGORIES, type Item } from "@/lib/supabase";
+import ItemCard from "@/components/ItemCard";
+export default function Home() {
+  const [items, setItems] = useState<Item[]>([]);
+  const [q, setQ] = useState(""); const [type, setType] = useState(""); const [cat, setCat] = useState("");
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    supabase.from("items").select("*").order("created_at", { ascending: false }).then(({ data }) => { setItems((data as Item[]) ?? []); setLoading(false); });
+  }, []);
+  const shown = items.filter((i) =>
+    (!type || i.type === type) && (!cat || i.category === cat) &&
+    (!q || `${i.title} ${i.description} ${i.location}`.toLowerCase().includes(q.toLowerCase())));
+  return (
+    <>
+      <section className="py-8">
+        <h1 className="max-w-2xl text-4xl font-extrabold leading-tight sm:text-5xl">Lost something on campus? Start here.</h1>
+        <p className="mt-3 max-w-xl text-lg">One place for lost and found items. Staff check every claim before anything is handed over.</p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link href="/report?type=lost" className="btn">Report a lost item</Link>
+          <Link href="/report?type=found" className="btn btn-alt">Report a found item</Link>
+        </div>
+        <p className="mt-3 text-sm">
+          First time here? <Link href="/guide" className="font-bold underline">See the four-step guide</Link> to how this desk works.
+        </p>
+      </section>
+      <section aria-label="Search" className="mb-6 grid gap-3 sm:grid-cols-3">
+        <input className="field" placeholder="Search by name, place or detail" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" />
+        <select className="field" value={type} onChange={(e) => setType(e.target.value)} aria-label="Lost or found">
+          <option value="">Lost and found</option><option value="lost">Lost only</option><option value="found">Found only</option>
+        </select>
+        <select className="field" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Category">
+          <option value="">All categories</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+        </select>
+      </section>
+      {loading ? <p>Loading reports…</p> : shown.length === 0 ? <p>No reports match. Try fewer words, or report your item.</p> :
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{shown.map((i) => <ItemCard key={i.id} item={i} />)}</div>}
+    </>
+  );
 }

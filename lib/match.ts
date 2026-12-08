@@ -14,6 +14,6 @@ export function matchScore(a: Item, b: Item) {
     15 * overlap(words(a.location), words(b.location)) + 10 * Math.max(0, 1 - days / 14));
 }
 export const rankMatches = (item: Item, pool: Item[]) =>
-  pool.filter((p) => p.type !== item.type && p.status === "open")
+  pool.filter((p) => p.type !== item.type && p.status !== "returned")
     .map((p) => ({ item: p, score: matchScore(item, p) })).filter((m) => m.score >= 30)
     .sort((x, y) => y.score - x.score).slice(0, 5);

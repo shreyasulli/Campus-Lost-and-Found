@@ -5,6 +5,7 @@ export const supabase = createClient(
 );
 export type Item = {
   id: string; type: "lost" | "found"; title: string; description: string | null; category: string;
-  event_date: string; location: string; image_url: string | null; status: "open" | "claimed" | "returned"; created_at: string;
+  event_date: string; location: string; image_url: string | null; status: "submitted" | "under_review" | "claim_requested" | "returned"; created_at: string;
+  reporter_id?: string | null;
 };
 export const CATEGORIES = ["Stationery", "Bags", "Electronics", "ID & cards", "Clothing", "Keys", "Books", "Other"];
