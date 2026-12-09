@@ -57,8 +57,7 @@ export default function ItemPage() {
 
   const st = (item.status ?? "").toLowerCase();
   const canClaim =
-    item.type === "found" &&
-    (st === "submitted" || st === "under_review" || st === "under review");
+    item.type === "found" && st !== "returned" && st !== "claimed";
 
   return (
     <div className="space-y-6">
